@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TrailHaul 4x4 — Multiplayer Off-Road Sim</title>
+  <link rel="stylesheet" href="/src/styles.css" />
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Lobby Overlay -->
+  <div id="lobby-overlay" class="lobby-overlay">
+    <div class="lobby-card">
+      <div class="lobby-header">
+        <span class="badge-pill">4x4 PHYSICS MULTIPLAYER</span>
+        <h1>TRAILHAUL <span>4x4</span></h1>
+        <p class="subtitle">Off-Road Cargo Convoy &amp; Mud Trail Racing — Web &amp; Android</p>
+      </div>
+
+      <div class="lobby-grid">
+        <div class="field">
+          <label for="player-name">Driver Name</label>
+          <input id="player-name" type="text" maxlength="16" placeholder="Driver" value="Driver" />
+        </div>
+
+        <div class="field">
+          <label>Select Rig</label>
+          <div class="truck-selector">
+            <button type="button" class="truck-opt active" data-truck="pickup">
+              <strong>4x4 Pickup</strong>
+              <small>Balanced &amp; Agile</small>
+            </button>
+            <button type="button" class="truck-opt" data-truck="hauler">
+              <strong>Heavy Hauler</strong>
+              <small>Max Torque</small>
+            </button>
+            <button type="button" class="truck-opt" data-truck="crawler">
+              <strong>Rock Crawler</strong>
+              <small>High Lift</small>
+            </button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Paint Color</label>
+          <div class="color-row">
+            <button type="button" class="swatch active" data-color="#f97316" style="background:#f97316" aria-label="Orange"></button>
+            <button type="button" class="swatch" data-color="#38bdf8" style="background:#38bdf8" aria-label="Sky Blue"></button>
+            <button type="button" class="swatch" data-color="#22c55e" style="background:#22c55e" aria-label="Green"></button>
+            <button type="button" class="swatch" data-color="#eab308" style="background:#eab308" aria-label="Yellow"></button>
+            <button type="button" class="swatch" data-color="#ef4444" style="background:#ef4444" aria-label="Red"></button>
+            <button type="button" class="swatch" data-color="#e2e8f0" style="background:#e2e8f0" aria-label="White"></button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Game Mode</label>
+          <div class="mode-row">
+            <button type="button" class="mode-opt active" data-mode="convoy">Cargo Convoy</button>
+            <button type="button" class="mode-opt" data-mode="race">Trail Race</button>
+          </div>
+        </div>
+
+        <div class="server-box">
+          <label for="server-url">Multiplayer Server URL</label>
+          <input id="server-url" type="text" placeholder="http://localhost:3000" />
+          <small>For Android APK / LAN play, enter your PC's LAN IP (e.g. http://192.168.1.10:3000)</small>
+        </div>
+      </div>
+
+      <div id="lobby-status" class="lobby-status"></div>
+
+      <div class="lobby-actions">
+        <button id="btn-create-room" type="button" class="btn-primary">Create Multiplayer Room</button>
+        <div class="join-row">
+          <input id="room-code-input" type="text" maxlength="4" placeholder="CODE" />
+          <button id="btn-join-room" type="button" class="btn-secondary">Join Room</button>
+        </div>
+        <button id="btn-solo" type="button" class="btn-ghost">Play Solo Practice</button>
+      </div>
+
+      <p class="controls-hint">
+        Desktop: WASD / Arrows to drive • Space Handbrake • F 4WD • L Lights • H Horn • R Recover • C Camera
+      </p>
+    </div>
+  </div>
+
+  <!-- In-Game HUD -->
+  <div id="hud" class="hud hidden">
+    <div class="hud-top">
+      <div class="hud-panel room-panel">
+        <div class="room-top-row">
+          <span id="hud-room-code" class="room-badge">SOLO</span>
+          <span id="hud-cash" class="cash-badge">$0</span>
+        </div>
+        <div id="hud-players" class="players-list"></div>
+        <div class="quick-chat-bar">
+          <button type="button" class="chat-chip" data-msg="On my way!">OMW</button>
+          <button type="button" class="chat-chip" data-msg="Stuck in mud!">Stuck!</button>
+          <button type="button" class="chat-chip" data-msg="Nice haul!">Nice!</button>
+          <button type="button" class="chat-chip" data-msg="Follow me!">Follow</button>
+        </div>
+      </div>
+
+      <div class="hud-panel objective-panel">
+        <div id="obj-title" class="objective-title">CARGO CONTRACT</div>
+        <div id="obj-sub" class="objective-sub">Drive to depot</div>
+        <div class="compass-row">
+          <span id="compass-arrow" class="compass-arrow">▲</span>
+          <span id="obj-distance">0m</span>
+        </div>
+      </div>
+
+      <div class="hud-right-col">
+        <canvas id="minimap" width="136" height="136"></canvas>
+        <div class="utility-row">
+          <button id="btn-switch-mode" type="button" class="mini-btn">Mode</button>
+          <button id="btn-tilt" type="button" class="mini-btn">Tilt: OFF</button>
+          <button id="btn-mute" type="button" class="mini-btn">Audio</button>
+          <button id="btn-exit" type="button" class="mini-btn danger">Exit</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast-feed" class="toast-feed"></div>
+
+    <div class="hud-bottom">
+      <div class="touch-left">
+        <div class="truck-toggles">
+          <button id="btn-4wd" type="button" class="ctrl-pill active-4wd">4WD</button>
+          <button id="btn-lights" type="button" class="ctrl-pill">Lights</button>
+          <button id="btn-horn" type="button" class="ctrl-pill">Horn</button>
+          <button id="btn-recover" type="button" class="ctrl-pill">Recover</button>
+          <button id="btn-cam" type="button" class="ctrl-pill">Cam</button>
+        </div>
+        <div class="steer-buttons">
+          <button id="btn-left" type="button" class="touch-btn steer-btn">◀</button>
+          <button id="btn-right" type="button" class="touch-btn steer-btn">▶</button>
+        </div>
+      </div>
+
+      <div class="dash-gauge">
+        <div id="hud-speed" class="speed-num">0</div>
+        <div class="speed-unit">KM/H</div>
+        <div class="dash-flags">
+          <span id="flag-4wd" class="flag on">4WD LOW</span>
+          <span id="flag-mud" class="flag">MUD</span>
+          <span id="flag-cargo" class="flag">EMPTY</span>
+        </div>
+      </div>
+
+      <div class="touch-right">
+        <button id="btn-handbrake" type="button" class="touch-btn hb-btn">P</button>
+        <button id="btn-brake" type="button" class="touch-btn pedal-btn brake">REV</button>
+        <button id="btn-gas" type="button" class="touch-btn pedal-btn gas">GAS</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

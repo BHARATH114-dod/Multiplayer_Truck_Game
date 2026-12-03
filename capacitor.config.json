@@ -1,0 +1,12 @@
+{
+  "appId": "com.trailhaul.offroad4x4",
+  "appName": "TrailHaul 4x4",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true
+  },
+  "android": {
+    "allowMixedContent": true
+  }
+}
